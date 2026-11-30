@@ -1380,6 +1380,19 @@ await new Promise((r) => setTimeout(r, 100))
 const 句拆发 = 发的.filter((x) => x.url.endsWith('/send_group_msg') && x.体.group_id === 1030).slice(句拆前发)
 报('连发：整段多句断成两条，句号收掉', 句拆发.length === 2 && 句拆发[0].体.message[0].data.text === '鱼片没有，自己人不能切片' && 句拆发[1].体.message[0].data.text === '倒是那个小兔话，我听着还挺亲切', JSON.stringify(句拆发.map((x) => x.体.message[0].data.text)))
 
+// ---------- 6c2 连发：群里只用空格搁开的两句，也各发一条（不是一整条带个空格） ----------
+// （用没用过的 1031，理由同 1030）
+写配置({ 群: ['1031'] })
+群消息表.set(1031, [一条群消息('今晚吃啥', { atSelf: true, id: 1803, 是主人: true })])
+await 轮询社交()
+await 等()
+const 空拆前发 = 发的.filter((x) => x.url.endsWith('/send_group_msg') && x.体.group_id === 1031).length
+await 收到回复('session-qq-social-group-1031', '光喊着要吃 也没见谁真端上来')
+await 等到(async () => 发的.filter((x) => x.url.endsWith('/send_group_msg') && x.体.group_id === 1031).length >= 空拆前发 + 2, 4000)
+await new Promise((r) => setTimeout(r, 100))
+const 空拆发 = 发的.filter((x) => x.url.endsWith('/send_group_msg') && x.体.group_id === 1031).slice(空拆前发)
+报('连发：群里两段空格拆两条，空格不留在气泡里', 空拆发.length === 2 && 空拆发[0].体.message[0].data.text === '光喊着要吃' && 空拆发[1].体.message[0].data.text === '也没见谁真端上来', JSON.stringify(空拆发.map((x) => x.体.message[0].data.text)))
+
 // ---------- 6c 图片：不单独触发，和文字一样走判断；被选中后作为 image 块进会话 ----------
 写配置({ 群: ['1016'] })
 群消息表.set(1016, [一条带图群消息(1603, { 是主人: true, 文本: '这张像不像你？' })])
@@ -4252,14 +4265,10 @@ const 存人态 = (存盘态度.社交.人的态度 || {})['group:1304'] || {}
   模.去数字好感('我数学考了 92 分') === '我数学考了 92 分' &&
     模.去数字好感('今天好累') === '今天好累',
   JSON.stringify([模.去数字好感('我数学考了 92 分'), 模.去数字好感('今天好累')]))
-报('私聊两段一短一长按空格拆开，群聊仍整条',
-  JSON.stringify(模.拆连发项('这还打上码了 第二句接后面的', true).map((x) => x.文字)) ===
-    JSON.stringify(['这还打上码了', '第二句接后面的']) &&
-    模.拆连发项('这还打上码了 第二句接后面的', false).length === 1,
-  JSON.stringify({
-    私: 模.拆连发项('这还打上码了 第二句接后面的', true).map((x) => x.文字),
-    群: 模.拆连发项('这还打上码了 第二句接后面的', false).map((x) => x.文字),
-  }))
+报('两段空格不分群聊私聊都拆开',
+  JSON.stringify(模.拆连发项('这还打上码了 第二句接后面的').map((x) => x.文字)) ===
+    JSON.stringify(['这还打上码了', '第二句接后面的']),
+  JSON.stringify(模.拆连发项('这还打上码了 第二句接后面的').map((x) => x.文字)))
 
 // ---------- 32 档位 1：判断直接短应，不叫回复模型 ----------
 写配置({ 群: ['1401'], 快判: false, 冷却秒: 0, 判断冷却秒: 0, 聚拢秒: 0 })
@@ -6252,6 +6261,13 @@ const 提到判文 = String(判断调用.at(-1)?.messages?.[0]?.content?.[0]?.te
   报('主人私聊命令：修复关系记了账、不叫回复模型',
     (await 日志文本()).includes('主人手动修复和「群友888」') && 回合.length === 修回合前,
     '回合 +' + (回合.length - 修回合前))
+
+  const 转告基2 = 发的.length
+  好友消息表.set(123, [一条好友消息('你去跟洛樱说早点睡 明早还要上班呢', { uid: 123, id: 960004, time: 命令时刻 + 3 })])
+  await 收消息()
+  await 等到(() => 发的.slice(转告基2).filter((x) => x.url.endsWith('/send_private_msg') && x.体.user_id === 777).length >= 2, 5000)
+  const 转告发2 = 发的.slice(转告基2).filter((x) => x.url.endsWith('/send_private_msg') && x.体.user_id === 777)
+  报('主人私聊命令：转告按空格拆条发，长话不整块砸过去', 转告发2.length === 2 && 转告发2.map((x) => x.体.message?.[0]?.data?.text).join('|') === '早点睡|明早还要上班呢', JSON.stringify(转告发2.map((x) => x.体.message?.[0]?.data?.text)))
   名单可用 = false
   写配置({ 群: [] })
 }

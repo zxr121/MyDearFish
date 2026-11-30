@@ -4342,17 +4342,20 @@ function 合标点段(段们) {
 }
 
 const 空格断句最少 = 8
-const 空格段数最少 = 3
+const 空格段数最少 = 2
 const 汉字字 = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u
+// 单独一个字的反应词（“行”“嗯”“喵”）自己占一条也像人打的；别的单字（“那”“我”）拿不准，不拆。
+const 反应单字 = /^[行嗯好对哦是呀啊唉喂诶欸呐早喵唔嗷草靠哈哟噢喔嘿耶呃额]$/u
 
 /**
  * 没有句尾标点、只靠空格断句的一整段再拆一次。
  * 空格两边都是汉字才算句界：夹着英文、数字、公式的空格是词里的空格（σ-有限、DeepSeek 的 API），不是断句点。
+ * 两段也拆：她按提示用空格搁开两个意思，隔着空格的两句就该各占一条，不分群聊私聊。
  * 含 @、方括号占位符/标记、片段太短或总长太短时原样返回——宁可不拆，也不能把一句话拆碎或丢字。
  * @param {string} 文字 - 要拆的一段文字。
  * @returns {string[]} 拆出来的段；判定不该拆时是原段本身。
  */
-function 按空格拆(文字, 允许两段 = false) {
+function 按空格拆(文字) {
   const 原 = String(文字 || '').trim()
   if (原.replace(/\s/gu, '').length < 空格断句最少) return [原]
   if (/[@＠]/u.test(原)) return [原]
@@ -4366,13 +4369,8 @@ function 按空格拆(文字, 允许两段 = false) {
   }
   段们.push(原.slice(起))
   const 净们 = 段们.map((s) => s.trim()).filter((s) => s !== '')
-  if (净们.length < (允许两段 ? 2 : 空格段数最少)) return [原]
-  if (允许两段 && 净们.length === 2) {
-    const [前, 后] = 净们
-    // 私聊里“短反应 + 长解释”分两条；长的接不上就还是整条，别把一句话拆碎。
-    if (前.length < 2 || 前.length > 8 || 后.length < 6) return [原]
-  }
-  if (!净们.every((s) => s.length >= 2 && /[\u4e00-\u9fff]/u.test(s))) return [原]
+  if (净们.length < 空格段数最少) return [原]
+  if (!净们.every((s) => (s.length >= 2 || 反应单字.test(s)) && /[\u4e00-\u9fff]/u.test(s))) return [原]
   return 净们
 }
 
@@ -4447,11 +4445,11 @@ function 挑最靠中间(原, 位们) {
 }
 
 /** 一段文字拆成她要连发的几条：空行/换行优先，没自己分条的整段按句尾自动断；
- * 没有句尾标点时，三段以上靠空格隔开的短句也拆开；单句太长就在分句处拆成两条；只有标点的段并进相邻那条。 */
-export function 拆条目(文字, 允许两段 = false) {
+ * 没有句尾标点时，两段以上靠空格隔开的短句也拆开；单句太长就在分句处拆成两条；只有标点的段并进相邻那条。 */
+export function 拆条目(文字) {
   const 全部 = 按段拆(文字)
   const 粗 = 全部.length > 1 ? 全部 : 按句拆(全部[0] || '')
-  return 合标点段(粗.flatMap((段) => 按空格拆(段, 允许两段)).flatMap((段) => 按长拆(段)))
+  return 合标点段(粗.flatMap((段) => 按空格拆(段)).flatMap((段) => 按长拆(段)))
 }
 
 const 连发文字上限 = 5
@@ -4485,7 +4483,7 @@ function 并一句(前, 后) {
  * 文字条不超 连发文字上限，超了并进最后一条，用逗号接住、气泡里不出现换行；表情不超 连发表情上限，超出的丢弃；
  * [存表情:…] 是收藏指令不是发送内容，直接剥掉；只写 [#N] 的短写也按表情发，别把编号当正文发出去；
  * [戳人:QQ号] 是主动戳一下，一轮只留第一个，多写的丢掉。 */
-export function 拆连发项(文字, 允许两段 = false) {
+export function 拆连发项(文字) {
   const 原文 = 归一表情标记(文字)
     .replace(/\[存表情:\s*图\s*\d{1,3}(?:\s*:\s*[^\]\r\n]{0,40})?\]/g, '')
     .replace(/[\[【［]\s*发表(?:表情|情)包?[^\]】］\r\n]*$/u, '') // 被截断的半个标记不发出去
@@ -4494,7 +4492,7 @@ export function 拆连发项(文字, 允许两段 = false) {
   let 游 = 0
   let 已带戳 = false
   for (const m of 原文.matchAll(/\[发表情:\s*#?(\d{1,9})\s*\]|\[#\s*(\d{1,9})\s*\]|\[戳人:\s*(\d{5,12})\s*\]/g)) {
-    for (const 段 of 拆条目(原文.slice(游, m.index), 允许两段)) 项.push({ 文字: 段 })
+    for (const 段 of 拆条目(原文.slice(游, m.index))) 项.push({ 文字: 段 })
     if (m[3] !== undefined) {
       if (!已带戳) {
         项.push({ 戳人: m[3] })
@@ -4506,7 +4504,7 @@ export function 拆连发项(文字, 允许两段 = false) {
     }
     游 = m.index + m[0].length
   }
-  for (const 段 of 拆条目(原文.slice(游), 允许两段)) 项.push({ 文字: 段 })
+  for (const 段 of 拆条目(原文.slice(游))) 项.push({ 文字: 段 })
   const 文字位 = []
   for (let i = 0; i < 项.length; i++) if (项[i].文字 !== undefined) 文字位.push(i)
   if (文字位.length > 连发文字上限) {
@@ -7074,13 +7072,18 @@ export function apply(ctx) {
       if (!脱敏.ok) return { ok: false, 说: '这句话没过对外脱敏，没发出去' }
       const 文本 = String(脱敏.text || '').trim()
       if (文本 === '') return { ok: false, 说: '脱敏后没剩下能发的内容，没发' }
-      const 体 = 认.类型 === 'group'
-        ? { group_id: Number(认.号), message: [{ type: 'text', data: { text: 文本 } }] }
-        : { user_id: Number(认.号), message: [{ type: 'text', data: { text: 文本 } }] }
-      const r = await 发一个(配置.NapCat, 认.类型 === 'group' ? 'send_group_msg' : 'send_private_msg', 体)
       const 叫 = 认.类型 === 'group' ? `群「${认.名}」` : `「${认.名}」`
-      if (!r.ok) return { ok: false, 说: `没发到${叫}：${JSON.stringify(r.数据).slice(0, 120)}` }
-      记账(`主人让去${叫}说一句：「${文本.slice(0, 80)}」`)
+      // 主人交代的话也按她的连发习惯拆条：长段整块发过去，对面看到的就是一堵墙。
+      const 项们 = 拆连发项(文本).filter((项) => 项.文字 !== undefined)
+      for (let i = 0; i < 项们.length; i++) {
+        const 体 = 认.类型 === 'group'
+          ? { group_id: Number(认.号), message: [{ type: 'text', data: { text: 项们[i].文字 } }] }
+          : { user_id: Number(认.号), message: [{ type: 'text', data: { text: 项们[i].文字 } }] }
+        const r = await 发一个(配置.NapCat, 认.类型 === 'group' ? 'send_group_msg' : 'send_private_msg', 体)
+        if (!r.ok) return { ok: false, 说: `没发到${叫}：${JSON.stringify(r.数据).slice(0, 120)}` }
+        if (i < 项们.length - 1) await new Promise((继续) => setTimeout(继续, 发段间隔(项们[i].文字)))
+      }
+      记账(`主人让去${叫}说${项们.length > 1 ? `（${项们.length} 条）` : ''}：「${文本.slice(0, 80)}」`)
       return { ok: true, 说: `去${叫}说了：${文本.length > 60 ? `${文本.slice(0, 60)}…` : 文本}` }
     }
     if (命令.类型 === '修关系') {
@@ -14121,7 +14124,7 @@ export function apply(ctx) {
     }
     let 项们 = 要复读
       ? [{ 文字: 脱敏文本 }]
-      : (脱敏文本 === '' ? [] : 拆连发项(脱敏文本, 目标.类型 === 'friend'))
+      : (脱敏文本 === '' ? [] : 拆连发项(脱敏文本))
         .map((项) => (项.文字 === undefined ? 项 : { ...项, 文字: 收句号(项.文字) }))
         .filter((项) => 项.文字 === undefined || 项.文字 !== '')
     if ((在吐槽态(目标) || 被嫌(目标, '表情')) && 项们.length > 0 && 项们.every((项) => 项.表情 !== undefined)) {
