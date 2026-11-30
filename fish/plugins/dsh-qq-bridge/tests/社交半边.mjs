@@ -1322,6 +1322,19 @@ await 等()
 报('判断挑中 → 记进社交上下文', 注入们.length === 注入之前6 + 1 && String(注入们.at(-1).message.content[0].text).includes('【主人】'))
 报('主人上下文来源标了主人', 注入们.at(-1) && 注入们.at(-1).message.source.owner === true)
 
+// 主人没点名、但判断挑中：回复轮要提醒“它”可能指她自己，不能当别人家的事。
+写配置({ 群: ['1005'], 判断冷却秒: 0, 冷却秒: 0 })
+群消息表.set(1005, [一条群消息('刚把它复活', { id: 971604, 是主人: true, time: Math.floor(Date.now() / 1000) + 200 })])
+设判断(['971604'], true, 0.7, '想应一声')
+const 主人轮之前6 = 回合.length
+await 轮询社交()
+await 等()
+const 主人轮提示 = String(回合.at(-1)?.message.content[0].text || '')
+报('主人没点名也开回复轮，提示把“它”往她自己身上引',
+  回合.length === 主人轮之前6 + 1 && 主人轮提示.includes('【主人在说话】') && 主人轮提示.includes('可能指你或你的东西'),
+  主人轮提示.slice(-500))
+await 收到回复('session-qq-social-group-1005', '是我，刚睁眼')
+
 // 主人 @ 她：不走兴趣判断，直接优先开一轮；同批还有一句无关的话，只当背景。
 写配置({ 群: ['1024'] })
 群消息表.set(1024, [
@@ -3509,6 +3522,8 @@ await 路由.get('/dsh-qq-bridge/save')(造请求({ 社交: { 关注上限: 99 }
 const 存盘2 = JSON.parse(readFileSync(join(家, 'qq-bridge-config.json'), 'utf8'))
 报('关注上限夹在 1~30', 存盘2.社交.关注上限 === 30, String(存盘2.社交.关注上限))
 报('社交场景提示写进聊天行为', 场景提示.some((x) => 提示文本(x).includes('【怎么说话】') && 提示文本(x).includes('别主动开课') && 提示文本(x).includes('不争输赢')))
+报('场景提示不用客服腔应声', 场景提示.some((x) => 提示文本(x).includes('“收到”“明白”“了解”别当日常应声用') && 提示文本(x).includes('客服和助手的口气')))
+报('场景提示先认清“它”指谁再接', 场景提示.some((x) => 提示文本(x).includes('先想想是不是在说你或你的东西') && 提示文本(x).includes('啥复活了') && 提示文本(x).includes('活着就好')))
 // 按图重看：显式给编号时取原图让模型看，按画面和字改名并同步 QQ 备注。
 起名输出 = '样子：青蛙举牌\n文字：无\n可存：可以'
 await 路由.get('/dsh-qq-bridge/stickers/relabel')(造请求({ ids: [自存索引.id], limit: 1 }), fakeRes)
