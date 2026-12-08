@@ -669,6 +669,7 @@ const 预设挂载们 = []
 const 判断调用 = []
 const 起名调用 = []
 let 起名输出 = '样子：猫猫贴贴\n文字：无\n可存：可以'
+let 限制失败 = false
 const 建会话选项 = []
 const 存储 = []
 const 发的 = []
@@ -807,7 +808,7 @@ const ctx = {
           },
           systemPrompt: { section: (s) => 场景提示.push(s) },
           tools: {
-            restrict: (筛选) => { 工具限制.push(筛选); 工具顺序.push('限制') },
+            restrict: (筛选) => { if (限制失败) throw new Error('no web_search'); 工具限制.push(筛选); 工具顺序.push('限制') },
             guard: (fn) => { 工具闸门.push(fn); 工具顺序.push('闸门') },
           },
         }, agent)
@@ -4623,6 +4624,68 @@ await 等(80)
   发的.slice(第二次短话前).every((x) => !(x.url.endsWith('/send_group_msg') && x.体?.group_id === 1456)) &&
     (await 日志文本()).includes('压掉重复短话') && 思绪文本().includes('压掉没发'),
   JSON.stringify(发的.slice(第二次短话前).filter((x) => x.体?.group_id === 1456).map((x) => x.体.message)))
+
+// ---------- 32a3 内部提示外泄：出站前删提示整行；说腻的自话题写进提示 ----------
+报('内部提示：整行删掉，正文照留',
+  模.洗掉内部提示('先联网搜一下再回，搜完用自己的话讲结论\n今天风好大').文本 === '今天风好大' &&
+    模.洗掉内部提示('先联网搜一下再回\n今天风好大').拦了 === 1,
+  JSON.stringify(模.洗掉内部提示('先联网搜一下再回\n今天风好大')))
+报('内部提示：全是提示就删空',
+  模.洗掉内部提示('材料：这间屋常聊「DeepSeek」\n搜索词：DeepSeek 2026年12月').文本 === '' &&
+    模.洗掉内部提示('【场景·QQ 群（群号 1）】').文本 === '',
+  JSON.stringify(模.洗掉内部提示('材料：这间屋常聊「DeepSeek」\n搜索词：DeepSeek 2026年12月')))
+报('内部提示：普通聊天里的“材料”不误伤',
+  模.洗掉内部提示('我今天买了材料：面粉和鸡蛋').文本 === '我今天买了材料：面粉和鸡蛋')
+报('重复自话题：同一话题在多条消息里反复出现能被挑出来',
+  JSON.stringify(模.挑重复自话题(['尾巴又压麻了', '别拍尾巴', '尾巴就一条', '再揉尾巴要秃了', '尾巴又不是棉花糖'])) === '[{"词":"尾巴","次":5}]',
+  JSON.stringify(模.挑重复自话题(['尾巴又压麻了', '别拍尾巴', '尾巴就一条', '再揉尾巴要秃了', '尾巴又不是棉花糖'])))
+报('重复自话题：普通聊天不误报',
+  模.挑重复自话题(['今天好热', '我去上课了', '晚上吃面']).length === 0)
+
+写配置({ 群: ['1460'], 快判: false, 冷却秒: 0, 判断冷却秒: 0, 聚拢秒: 0, 连说上限: 0 })
+鱼脑.availableCny = 100
+群消息表.set(1460, [一条群消息('大肥鱼 帮我查一下明天气温', { uid: 888, id: 80191, atSelf: true })])
+设判断(['80191'], true, 0.9, '查天气')
+await 轮询社交()
+await 等(120)
+const 发前1460 = 发的.length
+await 收到回复('session-qq-social-group-1460', '先联网搜一下再回，搜完用自己的话讲结论', 1)
+await 等(80)
+报('内部提示外泄：整句提示不发给 QQ',
+  发的.slice(发前1460).every((x) => !(x.url.endsWith('/send_group_msg') && x.体?.group_id === 1460)) &&
+    (await 日志文本()).includes('内部提示/工具指令'),
+   JSON.stringify({ 发: 发的.slice(发前1460).map((x) => x.url), 判断: 判断调用.length, 回合: 回合.length, 最近回合: 回合.slice(-2).map((r) => r.sid), 日志: (await 日志文本()).split('\n').slice(-4) }))
+
+写配置({ 群: ['1461'], 快判: false, 冷却秒: 0, 判断冷却秒: 0, 聚拢秒: 0, 连说上限: 0 })
+鱼脑.availableCny = 100
+const 尾巴句们 = ['尾巴又压麻了', '别拍尾巴', '尾巴就一条', '再揉尾巴要秃了', '尾巴又不是棉花糖']
+for (let i = 0; i < 尾巴句们.length; i++) {
+  群消息表.set(1461, [一条群消息(`大肥鱼 ${尾巴句们[i]}`, { uid: 889, id: 80000 + i, atSelf: true })])
+  设判断([String(80000 + i)], true, 0.9, '接一句')
+  await 轮询社交()
+  await 等(80)
+  await 收到回复('session-qq-social-group-1461', 尾巴句们[i], i + 1)
+  await 等(80)
+}
+const 腻提示 = 场景提示.map((s) => 提示文本(s)).join('\n')
+报('重复自话题：说腻了的词写进场景提示',
+  腻提示.includes('说腻了') && 腻提示.includes('尾巴'),
+  腻提示.split('\n').filter((l) => l.includes('说腻了')).join(' / ') || `1461 日志：${(await 日志文本()).split('\n').filter((l) => l.includes('1461')).slice(-4).join(' | ')}`)
+报('搜索可用时提示才说“你手里就有联网搜索”', 腻提示.includes('你手里就有联网搜索'))
+
+写配置({ 群: ['1470'], 快判: false, 冷却秒: 0, 判断冷却秒: 0, 聚拢秒: 0, 连说上限: 0 })
+鱼脑.availableCny = 100
+限制失败 = true
+群消息表.set(1470, [一条群消息('大肥鱼 在吗', { uid: 888, id: 80195, atSelf: true })])
+设判断(['80195'], true, 0.9, '叫到了')
+await 轮询社交()
+await 等(120)
+const 无搜提示 = 场景提示.map((s) => 提示文本(s)).find((t) => t.includes('群号 1470')) || ''
+报('搜索没挂上时不声称有联网搜索',
+  无搜提示.includes('没有联网搜索工具') && !无搜提示.includes('你手里就有联网搜索'),
+  无搜提示.split('\n').filter((l) => l.includes('联网搜索')).join(' / '))
+await 收到回复('session-qq-social-group-1470', '在的', 1)
+限制失败 = false
 
 // ---------- 32b 档位 1：判断只挑一张收藏表情，也算接上了 ----------
 const 表情表32 = JSON.parse(readFileSync(join(家, 'qq-stickers.json'), 'utf8')).items
