@@ -24,6 +24,7 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
+import { adoptLegacyFishHome, adoptLegacyUserData, LEGACY_PRODUCT_NAME } from './legacy-home.ts'
 import { DesktopProjectManager } from './project-manager.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
@@ -156,7 +157,15 @@ interface RuntimeResources {
 /** Installations keep their Harness home beside the executable (or checkout root in development) unless DSH_HOME overrides it. */
 function desktopDshHome(): string {
   if (process.env.DSH_HOME?.trim()) return resolveDshHome()
-  if (app.isPackaged) return join(dirname(process.execPath), 'data')
+  if (app.isPackaged) {
+    const home = join(dirname(process.execPath), 'data')
+    // Windows keeps per-user installs as siblings under Programs; other platforms skip adoption.
+    const legacyHome = process.platform === 'win32'
+      ? join(dirname(dirname(process.execPath)), LEGACY_PRODUCT_NAME, 'data')
+      : ''
+    adoptLegacyFishHome(home, legacyHome)
+    return home
+  }
   return join(app.getAppPath(), '..', '..', 'data')
 }
 
@@ -1473,6 +1482,10 @@ async function main(): Promise<void> {
     window.webContents.openDevTools({ mode: 'detach' })
   }
   publishUpdate(updateState)
+}
+
+if (app.isPackaged) {
+  adoptLegacyUserData(app.getPath('userData'), join(app.getPath('appData'), LEGACY_PRODUCT_NAME))
 }
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })

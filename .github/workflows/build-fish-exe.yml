@@ -78,7 +78,7 @@ jobs:
             download_page="${mirror}get/latest.exe"
           fi
           cat > apps/desktop/.env.windows <<EOF
-          DSH_DESKTOP_APP_ID=com.deepseek.harness
+          DSH_DESKTOP_APP_ID=com.mydearfish.desktop
           DSH_DESKTOP_UPDATE_FEED_URL=${github_url}/download/
           DSH_DESKTOP_UPDATE_DOWNLOAD_PAGE=$download_page
           DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY=4

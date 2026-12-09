@@ -468,7 +468,7 @@ function 保证本地打包配置() {
   if (existsSync(桌面配置)) return
   mkdirSync(dirname(桌面配置), { recursive: true })
   writeFileSync(桌面配置, [
-    'DSH_DESKTOP_APP_ID=com.deepseek.harness',
+    'DSH_DESKTOP_APP_ID=com.mydearfish.desktop',
     `DSH_DESKTOP_UPDATE_FEED_URL=https://github.com/${SLUG}/releases/latest/download/`,
     `DSH_DESKTOP_UPDATE_DOWNLOAD_PAGE=https://github.com/${SLUG}/releases/latest`,
     'DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY=4',

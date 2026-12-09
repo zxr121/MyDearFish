@@ -48,12 +48,12 @@ it('shows the application icon with its name as the tooltip and an Open / Update
   const f = setup()
   expect(native.createFromPath).toHaveBeenCalledWith('C:/app/resources/tray.ico')
   expect(f.native.image).toEqual({ path: 'C:/app/resources/tray.ico' })
-  expect(f.native.setToolTip).toHaveBeenCalledWith('DeepSeek Harness')
+  expect(f.native.setToolTip).toHaveBeenCalledWith('MyDearFish')
   expect(labels(native.menus[0]!)).toEqual([
-    'Open DeepSeek Harness',
+    'Open MyDearFish',
     'Check for Updates…',
     'separator',
-    'Quit DeepSeek Harness',
+    'Quit MyDearFish',
   ])
   expect(f.native.setContextMenu).toHaveBeenCalledWith({ template: native.menus[0] })
 })
@@ -76,10 +76,10 @@ it('relabels the menu in the current locale and ignores relabel after disposal',
   f.setLocale('zh')
   f.tray.relabel()
   expect(labels(native.menus[1]!)).toEqual([
-    '打开 DeepSeek Harness',
+    '打开 MyDearFish',
     '检查更新…',
     'separator',
-    '退出 DeepSeek Harness',
+    '退出 MyDearFish',
   ])
   f.tray.dispose()
   f.tray.dispose()
