@@ -1,6 +1,6 @@
-DeepSeek Harness
-DeepSeek Harness
-欢迎使用 DeepSeek Harness
+MyDearFish
+MyDearFish
+欢迎使用 MyDearFish
 组装无限可能，共探智能上限
 登录
 添加 API Key

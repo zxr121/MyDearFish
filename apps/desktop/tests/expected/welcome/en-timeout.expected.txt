@@ -1,5 +1,5 @@
-DeepSeek Harness
-DeepSeek Harness
+MyDearFish
+MyDearFish
 Sign in timed out
 Sign in again
 Add API Key
