@@ -8294,7 +8294,8 @@ export function apply(ctx) {
 
   /**
    * 这条群消息在对谁说：她 / 某个具体的人（other）/ 大家（room）。
-   * 回复、@、开头点名、开头被叫优先；都没有时继承同一人 120 秒内上一句的收件人。
+   * 回复、@、开头点名、开头被叫优先；都没有时继承同一人 120 秒内上一句的收件人，
+   * 上一句在对大家说就还是对大家说，不默认算成她。
    * @param {object} 目标 - 群或好友。
    * @param {object} 段 - 解析后的消息段。
    * @param {string} uid - 发送人 QQ 号。
@@ -8310,7 +8311,7 @@ export function apply(ctx) {
     const 记录 = 收件人记录.get(目标.key)
     const 上 = 记录 ? 记录.get(String(uid || '')) : null
     if (上 && Number.isFinite(Number(上.at)) && Math.abs(at - Number(上.at)) <= 收件人窗口秒) {
-      return 上.收件人 === 'other' ? 'other' : 'her'
+      return 上.收件人 === 'her' ? 'her' : 上.收件人 === 'other' ? 'other' : 'room'
     }
     return 'room'
   }
