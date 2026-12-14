@@ -2983,7 +2983,7 @@ await 轮询社交()
 await 等()
 报('提到：第三视角提名字不强制开一轮', 回合.filter((r) => r.sid === 'session-qq-social-group-1064').length === 提前轮)
 
-// 21m3 收件人继承：同一人上一句在叫她，下一句没换人就还是对她
+// 21m3 不猜收件人：同一人上一句在叫她，下一句没再叫她，就按旁听的中性处理
 时间偏移 += 11_000
 写配置({ 群: ['1065'], 快判: false, 冷却秒: 0, 判断冷却秒: 0 })
 群消息表.set(1065, [
@@ -2995,11 +2995,11 @@ await 轮询社交()
 await 等()
 const 继承轮 = 回合.filter((r) => r.sid === 'session-qq-social-group-1065').at(-1)
 const 继承提示 = String(继承轮?.message.content[0].text || '')
-const 继承行 = 继承提示.split('\n').find((l) => l.includes('今天吃什么')) || ''
-报('收件人继承：同一人下一句没换人，标 [对你]', 继承行.includes('[对你]'), 继承提示.slice(0, 500))
-报('收件人继承：这一轮接的是叫她的那句', 继承提示.includes('【这一轮接这条】') && 继承提示.includes('[#9603]'), 继承提示.slice(0, 400))
+const 继承行 = 继承提示.split('\n').find((l) => l.includes('今天吃什么') && !l.startsWith('【这一轮接这条】')) || ''
+报('不猜收件人：没叫她的下一句标 [旁听]，不标 [对你]', 继承行.includes('[旁听]') && !继承行.includes('[对你]'), 继承提示.slice(0, 500))
+报('不猜收件人：这一轮接的还是叫她的那句', 继承提示.includes('【这一轮接这条】') && 继承提示.includes('[#9603]'), 继承提示.slice(0, 400))
 
-// 21m4 收件人继承：上一句在对别人说，下一句也不当成对她
+// 21m4 不猜收件人：上一句在对别人说，下一句也不当成对她
 时间偏移 += 11_000
 写配置({ 群: ['1067'], 快判: false, 冷却秒: 0, 判断冷却秒: 0 })
 群消息表.set(1067, [
@@ -3013,9 +3013,9 @@ await 等()
 const 别人轮 = 回合.filter((r) => r.sid === 'session-qq-social-group-1067').at(-1)
 const 别人提示 = String(别人轮?.message.content[0].text || '')
 const 别人行们 = 别人提示.split('\n').filter((l) => l.includes('今天吃什么') || l.includes('@群友777'))
-报('收件人继承：上一句在对别人说，下一句也不当成对她', 别人行们.length > 0 && 别人行们.every((l) => !l.includes('[对你]')) && 别人行们.some((l) => l.includes('[对别人说]')), JSON.stringify(别人行们))
+报('不猜收件人：上一句在对别人说，下一句也不当成对她', 别人行们.length > 0 && 别人行们.every((l) => !l.includes('[对你]')) && 别人行们.some((l) => l.includes('[对别人说]')), JSON.stringify(别人行们))
 
-// 21m4b 收件人继承：上一句只是对大家说，下一句也不能当成对她
+// 21m4b 不猜收件人：上一句只是对大家说，下一句也不能当成对她
 时间偏移 += 11_000
 写配置({ 群: ['1068'], 快判: false, 冷却秒: 0, 判断冷却秒: 0 })
 群消息表.set(1068, [
@@ -3028,7 +3028,7 @@ await 等()
 const 大家轮 = 回合.filter((r) => r.sid === 'session-qq-social-group-1068').at(-1)
 const 大家提示 = String(大家轮?.message.content[0].text || '')
 const 大家行们 = 大家提示.split('\n').filter((l) => !l.startsWith('【这一轮接这条】') && (l.includes('今天食堂好难吃') || l.includes('面条都坨了')))
-报('收件人继承：上一句对大家说，下一句不标 [对你]', 大家行们.length === 2 && 大家行们.every((l) => !l.includes('[对你]') && l.includes('[旁听]')), JSON.stringify(大家行们))
+报('不猜收件人：上一句对大家说，下一句不标 [对你]', 大家行们.length === 2 && 大家行们.every((l) => !l.includes('[对你]') && l.includes('[旁听]')), JSON.stringify(大家行们))
 
 // 21m5 少说：普通消息 30 分钟最多主动接一次，被叫照常回
 时间偏移 += 11_000
