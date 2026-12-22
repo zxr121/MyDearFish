@@ -3,7 +3,7 @@
 //   1) 小模型自己挑 watch：只有挑中的消息进她的社交会话；没挑中的当她没看见
 //   2) 群友被 @ / 叫名字 / 回复：必须至少回一句；主人点名叫她时不判断、优先接
 //   3) 没点她的消息可以只看不回；被叫和好友私聊在冷却里也照回
-//   4) 好友私聊的文字消息照回，纯图没有合适的话可以不接
+//   4) 好友私聊和群里直接叫她的文字消息照回；冲她来的单发图要当打招呼回一句，群里旁观纯图没有合适的话可以不接
 //   5) 静音、试运行、零花钱下限都在判断之前拦住；接话次数不设上限
 //   6) 脱敏失败 → 不发；回复她发过的消息 → 认得出是在叫她；被引用的消息回查原文后带进判断和回话，查不到只留正文
 //   7) /models 和 /save 的社交深层合并；旧字段「被叫直接回」被忽略
@@ -6486,34 +6486,56 @@ await 等()
   && 模.能接的字({ 正文: '@你图里写的什么字？[图片]' }) === '图里写的什么字'
   && 模.能接的字({ 正文: '@群友888[图片]图里写的什么字？' }) === '图里写的什么字')
 
+报('要回的单发图：好友私聊和群里直接叫她的单发图要回，旁观和带文字的不算',
+  模.要回的单发图({ 社交: {} }, { 类型: 'friend' }, { 文字: '[动画表情]' }) === true
+  && 模.要回的单发图({ 社交: {} }, { 类型: 'group' }, { 文字: '[图片]', 必回: true }) === true
+  && 模.要回的单发图({ 社交: {} }, { 类型: 'group' }, { 文字: '[图片]' }) === false
+  && 模.要回的单发图({ 社交: {} }, { 类型: 'friend' }, { 文字: '在吗' }) === false)
+
 时间偏移 += 11_000
 写配置({ 群: ['1850'], 判断冷却秒: 0 })
 群消息表.set(1850, [一条带图群消息(185001, { atSelf: true })])
 设判断(['185001'], false, 0.1, '只有表情，没话可接')
 const 回合前27a = 回合.length
-const 注入前27a = 注入们.length
-const 发前27a = 发的.length
 await 轮询社交()
-await 等到(async () => (await 日志文本()).includes('只有表情，没话可接'))
-报('被 @ 的可见表情：判断不接时不强行开回复轮', 回合.length === 回合前27a)
-报('被 @ 的可见表情：静默也保留上下文', 注入们.length === 注入前27a + 1)
-报('被 @ 的可见表情：静默不发送任何消息', !发的.slice(发前27a).some((x) => x.体.group_id === 1850), JSON.stringify(发的.slice(发前27a).map((x) => x.体)))
-报('判断提示：只发图不强制回，也不把看懂当成有话说', String(判断调用.at(-1)?.system).includes('只发表情或随手图') && String(判断调用.at(-1)?.system).includes('看懂不等于有话可说'))
+const 开了27a = await 等到(() => 回合.length > 回合前27a)
+const 图回27a = String(回合.at(-1)?.message?.content?.[0]?.text || '')
+报('被 @ 的可见表情：判断不接也强制开回复轮', 开了27a && 回合.at(-1)?.sid === 'session-qq-social-group-1850', `回合 +${回合.length - 回合前27a}`)
+报('被 @ 的可见表情：回复提示要求必须回一句、按打招呼或图意接',
+  图回27a.includes('【只发图·要回】') && 图回27a.includes('就当对方在打招呼或戳你一下') && 图回27a.includes('不能输出 [不接话]') && 图回27a.includes('别套固定句式')
+  && !图回27a.includes('没有合适的话就直接输出 [不接话]，不要解释，也不必补一张表情。'), 图回27a.slice(-500))
+报('判断提示：冲她来的单发表情要回，旁观图仍不把看懂当成有话说',
+  String(判断调用.at(-1)?.system).includes('只发来表情或随手图、没有文字时也照样要回')
+  && String(判断调用.at(-1)?.system).includes('群里的旁观表情或随手图默认不评价')
+  && String(判断调用.at(-1)?.system).includes('看懂不等于有话可说'))
 const 表情提示快照 = {
   判断: String(判断调用.at(-1)?.system).split('\n').find((行) => 行.startsWith('被 @、被叫名字、被回复、好友私聊，')),
   场景: 社交文字.split('\n').find((行) => 行.startsWith('- 别人随手发图、发表情包，')),
+  看图: 图回27a.split('\n').find((行) => 行.startsWith('【看图】')),
+  要回回合尾: 图回27a.split('\n').find((行) => 行.startsWith('【只发图·要回】')),
 }
+const 发前27a = 发的.length
+await 收到回复('session-qq-social-group-1850', '在呢，怎么突然发这个')
+const 发了27a = await 等到(() => 发的.slice(发前27a).some((x) => x.体.group_id === 1850))
+报('被 @ 的可见表情：当成打招呼回一句能发出去',
+  发了27a && 发的.slice(发前27a).some((x) => x.体.group_id === 1850 && x.体.message?.some((b) => b.type === 'text' && b.data.text === '在呢，怎么突然发这个')),
+  JSON.stringify(发的.slice(发前27a).map((x) => x.体)))
 
 时间偏移 += 11_000
 写配置({ 好友: ['778'], 判断冷却秒: 0 })
 好友消息表.set(778, [好友带图(185101, '', { uid: 778, url: 'https://multimedia.nt.qq.com.cn/download?x=1' })])
 设判断(['185101'], false, 0.1, '只有表情，没话可接')
 const 回合前27b = 回合.length
-const 注入前27b = 注入们.length
 await 轮询社交()
-await 等到(() => 注入们.length > 注入前27b)
-报('好友私聊的可见表情：判断不接时不强行开轮', 回合.length === 回合前27b)
-报('好友私聊的可见表情：仍收进上下文', 注入们.length === 注入前27b + 1)
+const 开了27b = await 等到(() => 回合.length > 回合前27b)
+const 图回27b = String(回合.at(-1)?.message?.content?.[0]?.text || '')
+报('好友私聊的可见表情：判断不接也强制开回复轮', 开了27b && 回合.at(-1)?.sid === 'session-qq-social-friend-778', `回合 +${回合.length - 回合前27b}`)
+报('好友私聊的可见表情：提示要求必须回一句、当打招呼',
+  图回27b.includes('【只发图·要回】') && 图回27b.includes('就当对方在打招呼或戳你一下'), 图回27b.slice(-400))
+const 发前27b = 发的.length
+await 收到回复('session-qq-social-friend-778', '嗨，怎么突然发表情')
+const 发了27b = await 等到(() => 发的.slice(发前27b).some((x) => x.体.user_id === 778))
+报('好友私聊的可见表情：自然打招呼能发出去', 发了27b, JSON.stringify(发的.slice(发前27b).map((x) => x.体)))
 
 for (const [i, 空话] of ['哈哈', '好家伙', '行行行', '好萌'].entries()) {
   const 群号 = 1852 + i
@@ -6525,10 +6547,11 @@ for (const [i, 空话] of ['哈哈', '好家伙', '行行行', '好萌'].entries
   await 轮询社交()
   await 等到(() => 回合.length > 回合前)
   const 文 = String(回合.at(-1)?.message?.content?.[0]?.text || '')
-  报(`可见表情 ${空话}：回复尾提示允许直接静默`, 文.includes('【只发图】') && 文.endsWith('没有合适的话就直接输出 [不接话]，不要解释，也不必补一张表情。'))
+  报(`可见表情 ${空话}：回复尾提示要求当打招呼回、不许 [不接话]`,
+    文.includes('【只发图·要回】') && 文.includes('必须用文字回一句') && 文.includes('不能输出 [不接话]'))
   if (i === 0) {
-    表情提示快照.看图 = 文.split('\n').find((行) => 行.startsWith('【看图】'))
-    表情提示快照.回合尾 = 文.split('\n').find((行) => 行.startsWith('【只发图】'))
+    表情提示快照.看图 = 表情提示快照.看图 || 文.split('\n').find((行) => 行.startsWith('【看图】'))
+    表情提示快照.要回回合尾 = 表情提示快照.要回回合尾 || 文.split('\n').find((行) => 行.startsWith('【只发图·要回】'))
   }
   const 发前 = 发的.length
   await 收到回复(`session-qq-social-group-${群号}`, 空话)
@@ -6543,13 +6566,13 @@ for (const [i, 空话] of ['哈哈', '好家伙', '行行行', '好萌'].entries
 const 回合前27d = 回合.length
 await 轮询社交()
 const 开了27d = await 等到(() => 回合.length > 回合前27d)
-报('好友私聊可见表情：回复模型收到图片后仍可不接', 开了27d && 回合.at(-1)?.message.content.some((b) => b.type === 'image'))
+const 文27d = String(回合.at(-1)?.message?.content?.[0]?.text || '')
+报('好友私聊可见表情：回复模型收到图片并按要回规矩说一句',
+  开了27d && 回合.at(-1)?.message.content.some((b) => b.type === 'image') && 文27d.includes('【只发图·要回】') && 文27d.includes('不能输出 [不接话]'))
 const 发前27d = 发的.length
-const 不接前27d = (await 日志文本()).split('这轮决定不接话').length
-await 收到回复('session-qq-social-friend-778', '[不接话]', 4)
-const 不接27d = await 等到(async () => (await 日志文本()).split('这轮决定不接话').length > 不接前27d)
-报('好友私聊可见表情：不接话标记不发进 QQ，也不补空话或表情', 不接27d && !发的.slice(发前27d).some((x) => x.体.user_id === 778), JSON.stringify(发的.slice(发前27d).map((x) => x.体)))
-报('好友私聊：日志写清是她自己明确写了[不接话]', (await 日志文本()).includes('她自己明确写了[不接话]'), '')
+await 收到回复('session-qq-social-friend-778', '怎么啦，突然发个表情')
+const 发了27d = await 等到(() => 发的.slice(发前27d).some((x) => x.体.user_id === 778 && x.体.message?.some((b) => b.type === 'text' && b.data.text === '怎么啦，突然发个表情')))
+报('好友私聊可见表情：自然回应能发出去', 发了27d, JSON.stringify(发的.slice(发前27d).map((x) => x.体)))
 
 时间偏移 += 11_000
 写配置({ 群: ['1858'], 判断冷却秒: 0 })
@@ -6622,10 +6645,32 @@ const 发了27j = await 等到(() => 发的.slice(发前27j).some((x) => x.体.g
 群消息表.set(1860, [一条带图群消息(186000, { 是主人: true, atSelf: true })])
 设判断([], false, 0.1, '只有表情，不必评价')
 const 回合前27k = 回合.length
-const 注入前27k = 注入们.length
 await 轮询社交()
-await 等到(() => 注入们.length > 注入前27k)
-报('主人在群里 @ 加纯图：仍尊重不接决定并保留上下文', 回合.length === 回合前27k && 注入们.length === 注入前27k + 1)
+const 开了27k = await 等到(() => 回合.length > 回合前27k)
+const 文27k = String(回合.at(-1)?.message?.content?.[0]?.text || '')
+报('主人在群里 @ 加纯图：也按搭话强制开回复轮', 开了27k && 回合.at(-1)?.sid === 'session-qq-social-group-1860' && 文27k.includes('【只发图·要回】'))
+const 发前27k = 发的.length
+await 收到回复('session-qq-social-group-1860', '怎么突然发这个')
+const 发了27k = await 等到(() => 发的.slice(发前27k).some((x) => x.体.group_id === 1860))
+报('主人在群里 @ 加纯图：自然回应能发出去', 发了27k, JSON.stringify(发的.slice(发前27k).map((x) => x.体)))
+
+时间偏移 += 11_000
+写配置({ 群: ['1862'], 判断冷却秒: 0 })
+群消息表.set(1862, [一条带图群消息(186200)])
+设判断(['186200'], true, 0.9, '群里在笑，接得上')
+const 回合前27m = 回合.length
+await 轮询社交()
+const 开了27m = await 等到(() => 回合.length > 回合前27m)
+const 旁观文 = String(回合.at(-1)?.message?.content?.[0]?.text || '')
+报('群里没点她的表情：仍按可选回，回复尾保留 [不接话]',
+  开了27m && 旁观文.includes('【只发图】这一批') && !旁观文.includes('【只发图·要回】这一批')
+  && 旁观文.trimEnd().endsWith('没有合适的话就直接输出 [不接话]，不要解释，也不必补一张表情。'), 旁观文.slice(-400))
+表情提示快照.旁观回合尾 = 旁观文.split('\n').find((行) => 行.startsWith('【只发图】'))
+const 发前27m = 发的.length
+const 不接前27m = (await 日志文本()).split('这轮决定不接话').length
+await 收到回复('session-qq-social-group-1862', '[不接话]')
+const 不接27m = await 等到(async () => (await 日志文本()).split('这轮决定不接话').length > 不接前27m)
+报('群里没点她的表情：她自己选不接也照常安静', 不接27m && !发的.slice(发前27m).some((x) => x.体.group_id === 1862), JSON.stringify(发的.slice(发前27m).map((x) => x.体)))
 
 时间偏移 += 11_000
 写配置({ 群: ['1861'], 判断冷却秒: 0 })
@@ -6695,9 +6740,9 @@ const 别名提示 = String(判断调用.at(-1)?.messages?.[0]?.content?.[0]?.te
 
 const 表情快照址 = new URL('./expected/sticker-silence.json', import.meta.url)
 const 表情快照文 = JSON.stringify(表情提示快照, null, 2) + '\n'
-报('表情静默快照包含实际判断、场景、看图和回合尾提示', Object.values(表情提示快照).length === 4 && Object.values(表情提示快照).every((值) => typeof 值 === 'string' && 值.length > 0))
+报('表情回答快照包含实际判断、场景、看图、要回和旁观回合尾提示', Object.values(表情提示快照).length === 5 && Object.values(表情提示快照).every((值) => typeof 值 === 'string' && 值.length > 0), JSON.stringify(表情提示快照))
 if (process.env.FISH_UPDATE_EXPECTED === '1') writeFileSync(表情快照址, 表情快照文)
-报('表情静默提示快照', readFileSync(表情快照址, 'utf8') === 表情快照文)
+报('表情提示快照', readFileSync(表情快照址, 'utf8') === 表情快照文)
 
 Date.now = 真Now
 rmSync(家, { recursive: true, force: true })
