@@ -6688,6 +6688,40 @@ await 收到回复('session-qq-social-group-1861', '行行行')
 const 发了27l = await 等到(() => 发的.slice(发前27l).some((x) => x.体.group_id === 1861 && x.体.message?.some((b) => b.type === 'text' && b.data.text === '行行行')))
 报('同一批先问字再发图：不是纯图，不拦正常答案', 开了27l && 发了27l && !混合文.includes('【只发图】'))
 
+// ---------- 27n 群里单发普通图（不是收藏/动画表情）：她真要回的这张图必须递到回复模型，字才读得到 ----------
+时间偏移 += 11_000
+写配置({ 群: ['1863'], 判断冷却秒: 0 })
+const 普通梗图址 = 'https://multimedia.nt.qq.com.cn/owner-text-meme.jpg'
+固定图.set(普通梗图址, Buffer.from([0xff, 0xd8, 0xff, 0xe6]))
+群消息表.set(1863, [一条带图群消息(186300, { 是主人: true, 表情: false, url: 普通梗图址 })])
+设判断(['186300'], true, 0.9, '主人发了张梗图，想顺着梗接一句')
+const 回合前27n = 回合.length
+await 轮询社交()
+const 开了27n = await 等到(() => 回合.length > 回合前27n)
+const 轮27n = 回合.at(-1)
+const 文27n = String(轮27n?.message?.content?.[0]?.text || '')
+const 图块27n = (轮27n?.message?.content || []).filter((b) => b.type === 'image')
+报('群里主人单发普通图：判断想接时，回复模型真的收到这张图',
+  开了27n && 图块27n.length === 1 && 文27n.includes('[图 1]') && 文27n.includes('【图 1·主人】'),
+  JSON.stringify({ 图块: 图块27n.length, 文: 文27n.slice(0, 500) }))
+报('群里主人单发普通图：提示要求先读图上的字再判断意思',
+  文27n.includes('图里有字先读字再理解这句话的意思') && 文27n.includes('图上有字先读字再判断意思')
+  && 文27n.includes('【只发图】这一批'), 文27n.slice(-600))
+
+时间偏移 += 11_000
+写配置({ 群: ['1864'], 判断冷却秒: 0 })
+群消息表.set(1864, [一条带图群消息(186400, { atSelf: true, 表情: false, url: 普通梗图址 })])
+设判断(['186400'], false, 0.1, '只有图')
+const 回合前27o = 回合.length
+await 轮询社交()
+const 开了27o = await 等到(() => 回合.length > 回合前27o)
+const 轮27o = 回合.at(-1)
+const 文27o = String(轮27o?.message?.content?.[0]?.text || '')
+const 图块27o = (轮27o?.message?.content || []).filter((b) => b.type === 'image')
+报('群里 @ 加普通图（非动画表情）：要回的纯图也把原图递进回复轮',
+  开了27o && 图块27o.length === 1 && 文27o.includes('【只发图·要回】') && 文27o.includes('[图 1]'),
+  JSON.stringify({ 图块: 图块27o.length, 文: 文27o.slice(-500) }))
+
 // ---------- 32h 默认：短应走完整回复轮，DSH 里才有这一轮和思考 ----------
 写配置({ 群: ['1471'], 快判: false, 冷却秒: 0, 判断冷却秒: 0, 聚拢秒: 0, 短应直发: false })
 群消息表.set(1471, [一条群消息('今晚的月亮好圆', { uid: 888, id: 79401 })])

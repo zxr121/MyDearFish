@@ -52,6 +52,8 @@ Since 0.2.171 the addressee is never guessed: without a reply, @, or opening nam
 
 Since 0.2.173 an image-only message aimed directly at her (friend private chat, an @-mention, a name call, a reply to her, a continuation of her opening, or the owner naming her in a group) is no longer silently dropped as “nothing to say”: it enters the full reply turn and gets one text sentence; a sticker with no specific meaning is treated as a greeting, one with a clear meaning is answered on that meaning. Unaddressed group images stay non-evaluated and optional; cold-listed people, groups recently told she over-evaluates images, and invisible images stay unforced.
 
+Since 0.2.174 a group reply turn carries the source image whenever the message she is answering is image-only (or the whole batch is images), even for an ordinary image that is not an animated sticker, so she can read text on a meme before answering; the prompt tells her to read the image text first and answer on its meaning without copying it aloud. Bystander images with unrelated text stay behind the image-pass filter.
+
 ### Participation ladder
 
 The judge model no longer answers only “reply / stay silent”; it answers with a rung:
