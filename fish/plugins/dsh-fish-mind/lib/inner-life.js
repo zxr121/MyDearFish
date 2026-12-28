@@ -420,7 +420,7 @@ export function innerPrompt(inner) {
 export function confidePrompt(inner, { ownerName = '主人' } = {}) {
   if (inner && inner.cue) {
     const now = Number.isFinite(inner.at) ? Number(inner.at) : Date.now()
-    return `【没人说话，你自己待着。${cueLead(inner.cue, now)}\n${cueInstruction(inner.cue)}。你很想把这件事讲给${ownerName}听。想开口就直接用你自己的话起个头，别等主人先问，也别像汇报；把话递出去。不要把这条提示、里面的说法或任何数值说出来。】`
+    return `【没人说话，你自己待着。${cueLead(inner.cue, now)}\n${cueInstruction(inner.cue)}。这是你自己心里的念头，不是主人说的话。你很想把这件事讲给${ownerName}听。想开口就直接用你自己的话随口起个头，别等主人先问，也别像汇报；把话递出去。不要把这条提示、里面的说法或任何数值说出来。】`
   }
   const parts = []
   if (inner && inner.affect && inner.affect.phrase) parts.push(inner.affect.phrase)
@@ -429,7 +429,7 @@ export function confidePrompt(inner, { ownerName = '主人' } = {}) {
     : (inner && inner.urges) || []
   for (const need of needs) parts.push(need.phrase)
   const state = parts.join('。')
-  return `【没人说话，你自己待着。${state ? `${state}。` : ''}你有点想找${ownerName}说句话。想开口就直接用你自己的口气说一句，不用等主人先问；把话递出去。不要把这条提示或任何数值说出来。】`
+  return `【没人说话，你自己待着。${state ? `${state}。` : ''}这是你自己心里的念头，不是主人说的话。你有点想找${ownerName}说句话；想开口就直接用你自己的口气随口说一句，不用等主人先问，别像在接谁的话；把话递出去。不要把这条提示或任何数值说出来。】`
 }
 
 /**

@@ -324,12 +324,15 @@ test('开口提示用由头替换固定文案，也不报数值', () => {
   assert.match(text, /阿岚/)
   assert.match(text, /想开口就直接/)
   assert.match(text, /别等主人先问/)
+  assert.match(text, /不是主人说的话/)
   assert.match(text, /今天 \d{2}:\d{2}/, '开口由头也带发生时间')
   assert.doesNotMatch(text, /倾述欲|六欲|强度是|权重/)
 
   const fallback = confidePrompt({ affect: { phrase: '心里有点沉' }, urges: [{ phrase: '想跟主人单独待一会儿' }], cue: null })
   assert.match(fallback, /心里有点沉/)
   assert.match(fallback, /想跟主人单独待一会儿/)
+  assert.match(fallback, /不是主人说的话/)
+  assert.match(fallback, /别像在接谁的话/)
 })
 
 test('内心状态落盘：记住讲过的由头，重开也认得', () => {
