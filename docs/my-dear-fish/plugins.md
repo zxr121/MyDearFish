@@ -285,7 +285,7 @@ The master switch is on and the dry run is off by default, so a fresh install ac
 
 - Dry run writes what it would have sent to the log without touching the target session, which is useful for observing the rhythm first.
 - The manual button triggers once immediately, without rolling or changing the timer, to confirm the target session and wording work.
-- The opening line is editable in settings; the default is “Nobody has talked to me for a while, I should go say hello”. It applies to the owner's own sessions; QQ groups use the bridge's concrete topic and QQ friends keep the old room prompt.
+- The opening line is editable in settings; the default is “Nobody has talked to me for a while, I should go say hello”. It applies to the owner's own sessions and is wrapped in the “【没人说话，你自己待着。…】” inner prompt so it is not read as the owner's words; QQ groups use the bridge's concrete topic and QQ friends keep the old room prompt.
 
 ### Known limits
 

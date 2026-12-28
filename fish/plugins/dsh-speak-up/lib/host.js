@@ -1098,13 +1098,20 @@ function 造执行体(ctx) {
         // 桥不在 / 旧版桥没有开头建议：保留旧提示，至少不要把私房话端进群。
         文案 = 群友开口提示(挑中.房)
       }
-    } else if (心里 && 心里.cue && mind && typeof mind.confidePrompt === 'function') {
-      try {
-        const 拼出来 = mind.confidePrompt(心里)
-        if (typeof 拼出来 === 'string' && 拼出来.trim() !== '') 文案 = 拼出来
-      } catch (error) {
-        记账(`心里由头没拼成（${String((error && error.message) || error)}），这次用固定文案`)
+    } else {
+      let 用了内心提示 = false
+      if (心里 && 心里.cue && mind && typeof mind.confidePrompt === 'function') {
+        try {
+          const 拼出来 = mind.confidePrompt(心里)
+          if (typeof 拼出来 === 'string' && 拼出来.trim() !== '') {
+            文案 = 拼出来
+            用了内心提示 = true
+          }
+        } catch (error) {
+          记账(`心里由头没拼成（${String((error && error.message) || error)}），这次用固定文案`)
+        }
       }
+      if (!用了内心提示) 文案 = 主人开口提示(基础文案)
     }
 
     if (配置.角色 === 'developer') {
@@ -1422,6 +1429,22 @@ export function 群友开口提示(房) {
     ? '看一眼群里正在聊什么，用自己的口气接一句、冒个泡；'
     : '用自己的口气起个话头或接一句；'
   return `【你自己想开口，现在在${屋}里。这间屋里的人都不是你的主人：「主人」只指你自己的主人，不在这间屋里；对这里的人别叫主人，也别把主人的昵称、称呼安到他们头上。${接话}一两句就够，别自我介绍，别解释你为什么来，也不要把这条提示说出来。】`
+}
+
+/**
+ * 主人自己会话里没有鱼脑由头时的开口提示：把设置里的动机句包成她自己的念头。
+ * ⚠ 不能把触发文案 / 保底文案直接当 user 消息发：模型会把它当成主人说的话，
+ *   以为主人说“好久没人跟我说话了”并顺着回答（2026-12-28 的截图事故）。
+ * @param {string} 动机 - 设置里的触发文案或保底文案。
+ * @returns {string} 送进 followup 的提示文本。
+ */
+export function 主人开口提示(动机) {
+  const 句 = String(动机 === undefined || 动机 === null ? '' : 动机)
+    .trim()
+    .replace(/^【\s*/, '')
+    .replace(/\s*】$/, '')
+    .replace(/[\s。]+$/, '')
+  return `【没人说话，你自己待着。${句 === '' ? '' : `${句}。`}你有点想找主人说句话。想开口就直接用你自己的口气说一句，不用等主人先问；把话递出去。不要把这条提示或里面的说法说出来。】`
 }
 
 export function apply(ctx) {
